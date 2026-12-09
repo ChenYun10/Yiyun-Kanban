@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>桌面</title>
+<style>
+  :root{
+    --fg:#F5F7FA;
+    --fg2:rgba(245,247,250,.62);
+    --fg3:rgba(245,247,250,.40);
+    --pink:#EBBBCB;
+    --blue:#9EC5E8;
+    --card:rgba(255,255,255,.075);
+    --line:rgba(255,255,255,.13);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0b0e13;
+    font-family:"HarmonyOS Sans SC","Microsoft YaHei","Segoe UI",sans-serif;
+    color:var(--fg);-webkit-font-smoothing:antialiased}
+  .bg{position:fixed;inset:0;
+    background:radial-gradient(120% 90% at 78% 18%,rgba(158,197,232,.20),transparent 55%),
+               radial-gradient(110% 80% at 12% 82%,rgba(235,187,203,.16),transparent 60%),
+               linear-gradient(160deg,#131a26 0%,#0b0e13 55%,#080a0f 100%)}
+  .mask{position:fixed;inset:0;
+    background:linear-gradient(180deg,rgba(8,11,17,.52) 0%,rgba(8,11,17,.30) 38%,rgba(8,11,17,.64) 100%),
+               radial-gradient(120% 80% at 18% 20%,rgba(20,28,40,.18),transparent 60%)}
+  .stage{position:absolute;left:50%;top:50%;width:1920px;height:1200px;
+    transform-origin:center center;transform:translate(-50%,-50%) scale(1);
+    padding:36px 40px;display:flex;flex-direction:column;gap:22px}
+
+  /* ---------- header ---------- */
+  header{height:164px;display:flex;align-items:flex-end;justify-content:space-between}
+  .clock{display:flex;align-items:baseline;gap:26px}
+  .time{font-size:112px;font-weight:200;letter-spacing:2px;line-height:.9;
+    font-variant-numeric:tabular-nums}
+  .date{font-size:24px;color:var(--fg2);letter-spacing:3px;padding-bottom:14px}
+  .date b{font-weight:500;color:var(--fg)}
+
+  .weather{display:flex;align-items:center;gap:26px;padding-bottom:6px}
+  .w-icon{width:86px;height:86px;opacity:.92}
+  .w-temp{font-size:78px;font-weight:200;line-height:1;font-variant-numeric:tabular-nums}
+  .w-temp span{font-size:32px;vertical-align:top;color:var(--fg2)}
+  .w-info{display:flex;flex-direction:column;gap:8px;min-width:150px}
+  .w-city{font-size:22px;letter-spacing:1px}
+  .w-sub{font-size:17px;color:var(--fg2);letter-spacing:.5px}
+
+  /* ---------- grid ---------- */
+  main{flex:1;display:grid;grid-template-columns:792px 500px 500px;
+    grid-template-rows:1fr;gap:22px;min-height:0}
+  .col{display:flex;flex-direction:column;gap:22px;min-height:0}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:22px;
+    backdrop-filter:blur(26px) saturate(150%);-webkit-backdrop-filter:blur(26px) saturate(150%);
+    padding:28px 30px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .card-title{font-size:17px;letter-spacing:3px;color:var(--fg3);text-transform:uppercase;
+    display:flex;align-items:center;gap:10px;margin-bottom:16px}
+  .card-title::before{content:"";width:3px;height:15px;border-radius:2px;background:var(--pink);opacity:.85}
+
+  /* ---------- music ---------- */
+  .music{padding:36px 38px}
+  .m-head{display:flex;gap:32px;align-items:center}
+  .cover{width:236px;height:236px;border-radius:18px;flex:none;
+    background:rgba(255,255,255,.06) center/cover no-repeat;position:relative;overflow:hidden;
+    border:1px solid rgba(255,255,255,.10)}
+  .cover::after{content:"";position:absolute;inset:0;
+    background:linear-gradient(160deg,rgba(255,255,255,.14),transparent 45%)}
+  .m-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px}
+  .m-status{display:inline-flex;align-items:center;gap:8px;font-size:15px;letter-spacing:2px;
+    color:var(--fg2)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--fg3)}
+  .dot.playing{background:var(--pink);box-shadow:0 0 0 4px rgba(235,187,203,.16);animation:pulse 1.8s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .m-title{font-size:46px;font-weight:500;line-height:1.2;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .m-artist{font-size:22px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .m-album{font-size:16px;color:var(--fg3);letter-spacing:1px}
+  .m-div{height:1px;background:var(--line);margin:26px 0 8px}
+  .lyric{flex:1;display:flex;flex-direction:column;justify-content:center;gap:0;
+    overflow:hidden;position:relative;padding:6px 0}
+  .lyric .ln{height:62px;display:flex;align-items:center;justify-content:center;
+    padding:0 14px;font-size:25px;color:var(--fg3);text-align:center;
+    transition:color .35s,opacity .35s;opacity:.55}
+  .lyric .ln>span{display:block;max-width:100%;max-height:62px;overflow:hidden;
+    line-height:1.08;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+  .lyric .ln.cur{font-size:34px;font-weight:600;color:var(--fg);opacity:1;height:76px}
+  .lyric .ln.cur>span{max-height:76px;line-height:1.05}
+  .lyric .ln.near{opacity:.8;color:var(--fg2)}
+  .lyric .empty{color:var(--fg3);font-size:24px;letter-spacing:2px}
+
+  /* ---------- host ---------- */
+  .host{flex:0 0 500px}
+  .host-meta{font-size:14px;color:var(--fg3);letter-spacing:.3px;margin:-8px 0 4px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nas{flex:1;min-height:0}
+  .nas-meta{font-size:14px;color:var(--fg3);letter-spacing:.3px;margin:-8px 0 4px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nas .rings{margin:8px 0}
+  .rings{display:flex;justify-content:space-between;margin:auto 0}
+  .ring{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .ring svg{width:132px;height:132px;transform:rotate(-90deg)}
+  .ring .track{fill:none;stroke:rgba(255,255,255,.10);stroke-width:9}
+  .ring .bar{fill:none;stroke-width:9;stroke-linecap:round;transition:stroke-dashoffset .6s ease}
+  .ring .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;font-size:27px;font-weight:500;font-variant-numeric:tabular-nums}
+  .ring .val i{font-style:normal;font-size:12px;color:var(--fg3);letter-spacing:1px;margin-top:2px}
+  .ring-wrap{position:relative;width:132px;height:132px}
+  .ring .lab{font-size:15px;color:var(--fg2);letter-spacing:2px}
+
+  .host-foot{display:flex;justify-content:space-between;margin-top:auto;padding-top:16px;
+    border-top:1px solid var(--line)}
+  .kv{display:flex;flex-direction:column;gap:5px}
+  .kv .k{font-size:13px;color:var(--fg3);letter-spacing:1px}
+  .kv .v{font-size:20px;font-variant-numeric:tabular-nums}
+  .kv .v small{font-size:12px;color:var(--fg2);margin-left:3px}
+
+  /* ---------- vm ---------- */
+  .vm{flex:1;min-height:0}
+  .vm-list{display:flex;flex-direction:column;gap:14px;overflow:hidden}
+  .vm-row{display:flex;align-items:center;gap:14px;padding:20px 18px;border-radius:15px;
+    background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07)}
+  .vm-row .st{width:9px;height:9px;border-radius:50%;background:var(--pink);flex:none;
+    box-shadow:0 0 0 4px rgba(235,187,203,.14)}
+  .vm-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+  .vm-name{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vm-sub{font-size:13px;color:var(--fg3);letter-spacing:.6px;display:flex;gap:12px}
+  .vm-cpu{font-size:22px;color:var(--blue);font-variant-numeric:tabular-nums;flex:none}
+  .vm-empty{color:var(--fg3);font-size:17px;letter-spacing:1px;padding:10px 2px}
+
+  /* ---------- tablet ---------- */
+  .tablet{flex:0 0 280px}
+  .bat{display:flex;align-items:center;gap:22px;margin-bottom:18px}
+  .bat-num{font-size:64px;font-weight:200;line-height:1;font-variant-numeric:tabular-nums}
+  .bat-num span{font-size:24px;color:var(--fg2);margin-left:2px}
+  .bat-bar{flex:1;height:12px;border-radius:6px;background:rgba(255,255,255,.10);overflow:hidden;
+    position:relative}
+  .bat-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;
+    background:linear-gradient(90deg,var(--pink),#f6d7e2);transition:width .6s}
+  .bat-state{font-size:15px;color:var(--fg2);letter-spacing:1px;display:flex;align-items:center;gap:7px}
+  .tab-grid{display:flex;justify-content:space-between;margin-top:auto;padding-top:14px;
+    border-top:1px solid var(--line)}
+  .tab-off{color:var(--fg3);font-size:17px;letter-spacing:1px;margin:auto;text-align:center;
+    line-height:1.9}
+
+  /* ---------- net ---------- */
+  .net{flex:1}
+  .ip{font-size:34px;font-weight:300;letter-spacing:1px;font-variant-numeric:tabular-nums;
+    margin-bottom:6px}
+  .ip-sub{font-size:15px;color:var(--fg2);letter-spacing:.5px;margin-bottom:18px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lat{display:flex;flex-direction:column;gap:14px;margin-top:4px}
+  .lat-row{display:grid;grid-template-columns:88px 1fr 58px;align-items:center;gap:14px}
+  .lat-name{font-size:15px;color:var(--fg2);letter-spacing:.5px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lat-bar{height:8px;border-radius:4px;background:rgba(255,255,255,.09);overflow:hidden}
+  .lat-bar i{display:block;height:100%;border-radius:4px;background:var(--blue);
+    transition:width .5s,background .3s}
+  .lat-val{font-size:15px;text-align:right;color:var(--fg2);font-variant-numeric:tabular-nums}
+  .net-foot{display:flex;justify-content:space-between;margin-top:auto;padding-top:16px;
+    border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="bg"></div><div class="mask"></div>
+
+<div class="stage" id="stage">
+  <header>
+    <div class="clock">
+      <div class="time" id="time">--:--</div>
+      <div class="date" id="date"></div>
+    </div>
+    <div class="weather">
+      <div id="wIcon"></div>
+      <div class="w-temp"><span id="wTemp">--</span><span>°</span></div>
+      <div class="w-info">
+        <div class="w-city" id="wCity">--</div>
+        <div class="w-sub" id="wSub">--</div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 左：音乐 -->
+    <section class="card music">
+      <div class="m-head">
+        <div class="cover" id="cover"></div>
+        <div class="m-meta">
+          <div class="m-status"><span class="dot" id="mDot"></span><span id="mStatus">未在播放</span></div>
+          <div class="m-title" id="mTitle">QQ 音乐</div>
+          <div class="m-artist" id="mArtist">等待播放</div>
+          <div class="m-album" id="mAlbum"></div>
+        </div>
+      </div>
+      <div class="m-div"></div>
+      <div class="lyric" id="lyric"><div class="empty">暂无歌词</div></div>
+    </section>
+
+    <!-- 中：服务器 + 虚拟机 -->
+    <div class="col">
+      <section class="card host">
+        <div class="card-title">服务器</div>
+        <div class="host-meta" id="hostMeta">--</div>
+        <div class="rings">
+          <div class="ring">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 132 132"><circle class="track" cx="66" cy="66" r="58"></circle>
+                <circle class="bar" id="rCpu" cx="66" cy="66" r="58" stroke="#EBBBCB" stroke-dasharray="364" stroke-dashoffset="364"></circle></svg>
+              <div class="val"><span id="vCpu">--</span><i>%</i></div>
+            </div>
+            <div class="lab">CPU</div>
+          </div>
+          <div class="ring">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 132 132"><circle class="track" cx="66" cy="66" r="58"></circle>
+                <circle class="bar" id="rMem" cx="66" cy="66" r="58" stroke="#9EC5E8" stroke-dasharray="364" stroke-dashoffset="364"></circle></svg>
+              <div class="val"><span id="vMem">--</span><i>%</i></div>
+            </div>
+            <div class="lab">内存</div>
+          </div>
+          <div class="ring">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 132 132"><circle class="track" cx="66" cy="66" r="58"></circle>
+                <circle class="bar" id="rDisk" cx="66" cy="66" r="58" stroke="#F2E3B8" stroke-dasharray="364" stroke-dashoffset="364"></circle></svg>
+              <div class="val"><span id="vDisk">--</span><i>%</i></div>
+            </div>
+            <div class="lab">磁盘</div>
+          </div>
+        </div>
+        <div class="host-foot">
+          <div class="kv"><div class="k">下载</div><div class="v" id="vDown">--<small>KB/s</small></div></div>
+          <div class="kv"><div class="k">上传</div><div class="v" id="vUp">--<small>KB/s</small></div></div>
+          <div class="kv"><div class="k">运行</div><div class="v" id="vUpTime" style="font-size:17px">--</div></div>
+          <div class="kv"><div class="k">核心</div><div class="v" id="vCores" style="font-size:17px">--</div></div>
+        </div>
+      </section>
+
+      <section class="card nas">
+        <div class="card-title">NAS</div>
+        <div class="nas-meta" id="nasMeta">--</div>
+        <div class="rings">
+          <div class="ring">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 132 132"><circle class="track" cx="66" cy="66" r="58"></circle>
+                <circle class="bar" id="rNasCpu" cx="66" cy="66" r="58" stroke="#EBBBCB" stroke-dasharray="364" stroke-dashoffset="364"></circle></svg>
+              <div class="val"><span id="vNasCpu">--</span><i>%</i></div>
+            </div>
+            <div class="lab">CPU</div>
+          </div>
+          <div class="ring">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 132 132"><circle class="track" cx="66" cy="66" r="58"></circle>
+                <circle class="bar" id="rNasMem" cx="66" cy="66" r="58" stroke="#9EC5E8" stroke-dasharray="364" stroke-dashoffset="364"></circle></svg>
+              <div class="val"><span id="vNasMem">--</span><i>%</i></div>
+            </div>
+            <div class="lab">内存</div>
+          </div>
+          <div class="ring">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 132 132"><circle class="track" cx="66" cy="66" r="58"></circle>
+                <circle class="bar" id="rNasDisk" cx="66" cy="66" r="58" stroke="#F2E3B8" stroke-dasharray="364" stroke-dashoffset="364"></circle></svg>
+              <div class="val"><span id="vNasDisk">--</span><i>%</i></div>
+            </div>
+            <div class="lab">硬盘</div>
+          </div>
+        </div>
+        <div class="host-foot">
+          <div class="kv"><div class="k">负载</div><div class="v" id="vNasLoad">--</div></div>
+          <div class="kv"><div class="k">内存</div><div class="v" id="vNasMemTxt">--<small>GB</small></div></div>
+          <div class="kv"><div class="k">运行</div><div class="v" id="vNasUp" style="font-size:17px">--</div></div>
+          <div class="kv"><div class="k">温度</div><div class="v" id="vNasTemp">--<small>°C</small></div></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 右：平板 + 网络 -->
+    <div class="col">
+      <section class="card tablet">
+        <div class="card-title">AndroidPad</div>
+        <div id="tabBody">
+          <div class="tab-off">等待平板上报...</div>
+        </div>
+      </section>
+
+      <section class="card net">
+        <div class="card-title">网络出口</div>
+        <div class="ip" id="nIp">--</div>
+        <div class="ip-sub" id="nIsp">--</div>
+        <div class="lat" id="latList"></div>
+        <div class="net-foot">
+          <div class="kv"><div class="k">丢包</div><div class="v" id="nLoss">--<small>%</small></div></div>
+          <div class="kv"><div class="k">本机</div><div class="v" id="nHost" style="font-size:15px">--</div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const CIRC = 2 * Math.PI * 58;
+
+/* ---- 缩放适配 ---- */
+function fit(){
+  const s = Math.min(innerWidth/1920, innerHeight/1200);
+  $('stage').style.transform = `translate(-50%,-50%) scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+
+/* ---- 时钟 ---- */
+const WEEK = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+function clock(){
+  const d = new Date();
+  $('time').textContent = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  $('date').innerHTML = `<b>${d.getMonth()+1}月${d.getDate()}日</b>&nbsp;&nbsp;${WEEK[d.getDay()]}`;
+}
+setInterval(clock, 1000); clock();
+
+/* ---- 天气图标 ---- */
+function weatherIcon(code){
+  const c = +code || 0;
+  const cloud = `<path d="M18 30h18a8 8 0 0 0 0-16 11 11 0 0 0-21 3 7 7 0 0 0 3 13z"/>`;
+  const sun = `<circle cx="24" cy="20" r="8"/>`;
+  if(c===0||c===1) return svg(sun);
+  if(c===2) return svg(sun+`<path d="M28 34h14a6 6 0 0 0 0-12 9 9 0 0 0-17 2" opacity=".85"/>`);
+  if(c===3||c===45||c===48) return svg(cloud, .9);
+  if(c>=95) return svg(cloud+`<path d="M22 32l-4 12 8-5 3 9" stroke-width="2.4"/>`);
+  if((c>=71&&c<=77)||c===85||c===86) return svg(cloud+`<g stroke-width="2.4"><path d="M20 34v6"/><path d="M28 34v8"/><path d="M36 34v5"/></g>`);
+  return svg(cloud+`<g stroke-width="2.4"><path d="M20 34v7"/><path d="M28 34v9"/><path d="M36 34v6"/></g>`);
+}
+function svg(inner, op=1){
+  return `<svg class="w-icon" viewBox="0 0 60 60" fill="none" stroke="#F5F7FA"
+    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="${op}">${inner}</svg>`;
+}
+
+/* ---- 歌词 ---- */
+let lastLyricKey = '';
+function renderLyric(lines, cur){
+  const key = (lines && lines.length ? lines[0] + lines.length : '') + '|' + cur;
+  if(key === lastLyricKey) return;
+  lastLyricKey = key;
+  const box = $('lyric');
+  if(!lines || !lines.length){
+    box.innerHTML = '<div class="empty">暂无歌词</div>';
+    return;
+  }
+  const from = Math.max(0, cur - 3), to = Math.min(lines.length, from + 7);
+  let html = '';
+  for(let i=from;i<to;i++){
+    let cls = 'ln';
+    if(i === cur) cls += ' cur';
+    else if(Math.abs(i-cur) <= 1) cls += ' near';
+    const t = lines[i] ? lines[i].replace(/</g,'&lt;') : '·';
+    html += `<div class="${cls}"><span>${t}</span></div>`;
+  }
+  box.innerHTML = html;
+}
+
+/* 歌词用本地时钟插值：服务端 1s 轮询之间也持续推进，消除高亮延迟 */
+/* 偏移（秒）：负数=高亮延后，正数=提前；与后端 LYRIC_OFFSET 保持一致 */
+const LYRIC_OFFSET = -0.15;
+let lyricClock = {pos:0, at:0, playing:false, lines:[], times:[], cur:-1};
+function syncLyricClock(m){
+  lyricClock = {
+    pos: m.pos || 0,
+    at: performance.now(),
+    playing: m.status === 'playing',
+    lines: m.lines || [],
+    times: m.times || [],
+    cur: (m.cur == null ? -1 : m.cur),
+  };
+  renderLyric(lyricClock.lines, lyricClock.cur);
+}
+function lyricStep(){
+  const c = lyricClock;
+  if(!c.lines.length) return;
+  const p = c.pos + (c.playing ? (performance.now() - c.at) / 1000 : 0) + LYRIC_OFFSET;
+  let cur = -1;
+  for(let i=0;i<c.times.length;i++){
+    if(c.times[i] <= p) cur = i;
+    else break;
+  }
+  if(cur !== c.cur){ c.cur = cur; renderLyric(c.lines, cur); }
+}
+setInterval(lyricStep, 200);
+
+/* ---- 主机环 ---- */
+function ring(el, val){
+  const p = Math.max(0, Math.min(100, val || 0));
+  el.style.strokeDashoffset = CIRC * (1 - p/100);
+}
+
+/* ---- 网络延迟 ---- */
+function renderLat(list, loss){
+  const box = $('latList');
+  if(!list || !list.length){ box.innerHTML = ''; return; }
+  box.innerHTML = list.map(it => {
+    const ms = it.ms;
+    const w = ms == null ? 100 : Math.min(100, Math.max(6, ms));
+    const color = ms == null ? 'rgba(255,90,110,.75)' : (ms < 30 ? '#9EC5E8' : ms < 80 ? '#F2E3B8' : '#EBBBCB');
+    return `<div class="lat-row">
+      <div class="lat-name">${it.name}</div>
+      <div class="lat-bar"><i style="width:${w}%;background:${color}"></i></div>
+      <div class="lat-val">${ms == null ? '超时' : ms + ' ms'}</div>
+    </div>`;
+  }).join('');
+  $('nLoss').innerHTML = `${loss == null ? '--' : loss}<small>%</small>`;
+}
+
+/* ---- 主循环 ---- */
+async function tick(){
+  try{
+    const r = await fetch('/api/all', {cache:'no-store'});
+    const d = await r.json();
+    const m = d.music, h = d.metrics.host || {}, vms = d.metrics.vms || [], net = d.metrics.net || {}, tab = d.tablet;
+
+    // 音乐
+    $('mTitle').textContent = m.title || 'QQ 音乐';
+    $('mArtist').textContent = m.artist || '等待播放';
+    $('mAlbum').textContent = m.album || '';
+    $('cover').style.backgroundImage = m.cover ? `url('${m.cover}')` : 'none';
+    const playing = m.status === 'playing';
+    $('mDot').className = 'dot' + (playing ? ' playing' : '');
+    $('mStatus').textContent = playing ? '正在播放' : (m.title ? '已暂停' : '未在播放');
+    if(m.title){ syncLyricClock(m); }
+    else { lyricClock = {pos:0, at:0, playing:false, lines:[], times:[], cur:-1}; renderLyric([], -1); }
+
+    // 主机
+    $('vCpu').textContent = h.cpu != null ? Math.round(h.cpu) : '--';
+    $('vMem').textContent = h.mem != null ? Math.round(h.mem) : '--';
+    $('vDisk').textContent = h.disk != null ? Math.round(h.disk) : '--';
+    ring($('rCpu'), h.cpu); ring($('rMem'), h.mem); ring($('rDisk'), h.disk);
+    const kb = n => n == null ? '--' : (n/1024 >= 1024 ? (n/1048576).toFixed(1) + '<small>MB/s</small>' : Math.round(n/1024) + '<small>KB/s</small>');
+    $('vDown').innerHTML = kb(h.netDown);
+    $('vUp').innerHTML = kb(h.netUp);
+    $('vUpTime').textContent = h.uptime || '--';
+    $('vCores').textContent = h.cores ? h.cores + ' 核' : '--';
+    $('hostMeta').textContent = (h.cpuModel || '--')
+      + (h.memTotal ? ' · ' + h.memTotal + ' GB 内存' : '');
+
+    // NAS
+    const nas = (d.metrics && d.metrics.nas) || {};
+    const nasOn = !!nas.online;
+    $('nasMeta').textContent = nasOn ? (nas.cpuModel || 'NAS') : 'NAS 未连接';
+    const nasPct = v => (nasOn && v != null ? Math.round(v) : '--');
+    $('vNasCpu').textContent = nasPct(nas.cpu);
+    $('vNasMem').textContent = nasPct(nas.mem);
+    $('vNasDisk').textContent = nasPct(nas.disk);
+    ring($('rNasCpu'), nasOn ? nas.cpu : null);
+    ring($('rNasMem'), nasOn ? nas.mem : null);
+    ring($('rNasDisk'), nasOn ? nas.disk : null);
+    $('vNasLoad').textContent = nasOn && nas.load1 != null ? nas.load1 : '--';
+    $('vNasMemTxt').innerHTML = nasOn && nas.memUsed != null
+      ? nas.memUsed + '<small>/' + nas.memTotal + ' GB</small>' : '--';
+    $('vNasUp').textContent = nasOn ? (nas.uptime || '--') : '--';
+    $('vNasTemp').innerHTML = nasOn && nas.temp != null
+      ? nas.temp + '<small>°C</small>' : '--';
+
+    // 平板
+    if(tab && tab.online){
+      $('tabBody').innerHTML = `
+        <div class="bat">
+          <div class="bat-num">${tab.battery != null ? tab.battery : '--'}<span>%</span></div>
+          <div style="flex:1">
+            <div class="bat-bar"><i style="width:${tab.battery || 0}%"></i></div>
+            <div class="bat-state" style="margin-top:8px">${tab.charging ? '充电中' : '放电中'}</div>
+          </div>
+        </div>
+        <div class="tab-grid">
+          <div class="kv"><div class="k">CPU</div><div class="v">${tab.cpu != null ? tab.cpu + '<small>%</small>' : '--'}</div></div>
+          <div class="kv"><div class="k">内存</div><div class="v">${tab.mem != null ? tab.mem + '<small>%</small>' : '--'}</div></div>
+          <div class="kv"><div class="k">温度</div><div class="v">${tab.temp != null ? tab.temp + '<small>°C</small>' : '--'}</div></div>
+        </div>`;
+    } else {
+      $('tabBody').innerHTML = '<div class="tab-off">平板未连接<br><span style="font-size:14px;opacity:.7">检查局域网 adb 连接后自动显示</span></div>';
+    }
+
+    // 网络
+    $('nIp').textContent = net.ip || '--';
+    $('nIsp').textContent = [net.isp, net.region].filter(Boolean).join(' · ') || '--';
+    renderLat(net.latency, net.loss);
+    $('nHost').textContent = h.name || '--';
+
+  }catch(e){ /* 服务未启动时静默 */ }
+}
+
+async function tickWeather(){
+  try{
+    const w = await (await fetch('/api/weather',{cache:'no-store'})).json();
+    if(w && w.temp != null){
+      $('wIcon').innerHTML = weatherIcon(w.code);
+      $('wTemp').textContent = w.temp;
+      $('wCity').textContent = w.city || '--';
+      $('wSub').textContent = `${w.desc} · ${w.low}°/${w.high}° · 湿度 ${w.humidity}%`;
+    }
+  }catch(e){}
+}
+
+tick(); tickWeather();
+setInterval(tick, 1000);
+setInterval(tickWeather, 300000);
+</script>
+</body>
+</html>

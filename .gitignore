@@ -1,0 +1,8 @@
+server.log
+server.err.log
+__pycache__/
+*.pyc
+android/build/
+android/debug.keystore
+.idea/
+.vscode/
